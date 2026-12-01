@@ -7,10 +7,6 @@ import 'package:path_provider/path_provider.dart';
 import '../models/product.dart';
 import '../models/shop_user.dart';
 
-/// Persistence boundary used by [ShopBloc].
-///
-/// This class deliberately has no listener API. Widgets never access it
-/// directly: shared application state is exposed exclusively by the BLoC.
 abstract class ShopStore {
   List<Product> get products;
   List<ShopUser> get users;
