@@ -74,6 +74,21 @@ class Product extends Equatable {
     'dark': dark,
   };
 
+  Map<String, dynamic> toFirestore() => {
+    'name': name,
+    'image': image,
+    'price': price,
+    'location': location,
+    'reviewCount': reviewCount,
+    'description': description,
+    'sizes': sizes,
+    'dark': dark,
+  };
+
+  factory Product.fromFirestore(String id, Map<String, dynamic> map) {
+    return Product.fromMap({...map, 'id': id});
+  }
+
   factory Product.fromMap(Map<dynamic, dynamic> map) {
     return Product(
       id: map['id'] as String,

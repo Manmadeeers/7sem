@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../bloc/config_bloc.dart';
 import '../bloc/shop_bloc.dart';
 import '../models/product.dart';
 import '../theme.dart';
@@ -13,6 +14,7 @@ class FavoritesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shop = context.watch<ShopBloc>().state as ShopLoadSuccess;
+    final likeEnabled = context.watch<ConfigBloc>().currentConfig.likeEnabled;
     final favorites = shop.products
         .where((product) => shop.isFavorite(product.id))
         .toList();
@@ -43,8 +45,11 @@ class FavoritesScreen extends StatelessWidget {
                       builder: (_) => DetailScreen(product: product),
                     ),
                   ),
-                  onRemove: () =>
-                      context.read<ShopBloc>().add(FavoriteToggled(product.id)),
+                  onRemove: likeEnabled
+                      ? () => context.read<ShopBloc>().add(
+                          FavoriteToggled(product.id),
+                        )
+                      : null,
                 );
               },
             ),
@@ -56,12 +61,12 @@ class _FavoriteTile extends StatelessWidget {
   const _FavoriteTile({
     required this.product,
     required this.onOpen,
-    required this.onRemove,
+    this.onRemove,
   });
 
   final Product product;
   final VoidCallback onOpen;
-  final VoidCallback onRemove;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {

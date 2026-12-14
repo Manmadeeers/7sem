@@ -13,23 +13,43 @@ enum UserRole {
 }
 
 class ShopUser extends Equatable {
-  const ShopUser({required this.id, required this.name, required this.role});
+  const ShopUser({
+    required this.id,
+    required this.name,
+    required this.role,
+    this.email = '',
+    this.photoUrl,
+  });
 
   final String id;
   final String name;
   final UserRole role;
+  final String email;
+  final String? photoUrl;
 
   @override
-  List<Object> get props => [id, name, role];
+  List<Object?> get props => [id, name, role, email, photoUrl];
 
-  Map<String, dynamic> toMap() => {'id': id, 'name': name, 'role': role.name};
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'role': role.name,
+    'email': email,
+    'photoUrl': photoUrl,
+  };
 
   factory ShopUser.fromMap(Map<dynamic, dynamic> map) {
     return ShopUser(
       id: map['id'] as String,
-      name: map['name'] as String,
+      name: (map['name'] ?? map['displayName']) as String,
       role: UserRole.values.byName(map['role'] as String),
+      email: map['email'] as String? ?? '',
+      photoUrl: map['photoUrl'] as String?,
     );
+  }
+
+  factory ShopUser.fromFirestore(String id, Map<String, dynamic> map) {
+    return ShopUser.fromMap({...map, 'id': id});
   }
 }
 

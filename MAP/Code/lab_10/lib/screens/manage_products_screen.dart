@@ -16,7 +16,7 @@ class ManageProductsScreen extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete product?'),
-        content: Text('${product.name} will also be removed from favorites.'),
+        content: Text('${product.name} will be removed from the catalog.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),

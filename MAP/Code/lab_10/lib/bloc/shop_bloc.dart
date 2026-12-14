@@ -1,52 +1,122 @@
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
-import '../data/shop_store.dart';
+import '../data/shop_repository.dart';
 import '../models/product.dart';
 import '../models/shop_user.dart';
+import '../services/analytics_service.dart';
 
 part 'shop_event.dart';
 part 'shop_state.dart';
 
-typedef ShopStoreLoader = Future<ShopStore> Function();
-
 class ShopBloc extends Bloc<ShopEvent, ShopState> {
-  ShopBloc({required ShopStoreLoader storeLoader})
-    : _storeLoader = storeLoader,
-      super(const ShopInitial()) {
+  ShopBloc({
+    required ShopRepository repository,
+    required String userId,
+    required AnalyticsService analytics,
+  }) : _repository = repository,
+       _userId = userId,
+       _analytics = analytics,
+       super(const ShopInitial()) {
     on<ShopStarted>(_onStarted);
-    on<UserSelected>(_onUserSelected);
+    on<_ProductsChanged>(_onProductsChanged);
+    on<_CurrentUserChanged>(_onCurrentUserChanged);
+    on<_FavoritesChanged>(_onFavoritesChanged);
+    on<_ShopStreamFailed>(_onStreamFailed);
     on<FavoriteToggled>(_onFavoriteToggled);
     on<ProductAdded>(_onProductAdded);
     on<ProductUpdated>(_onProductUpdated);
     on<ProductDeleted>(_onProductDeleted);
-    on<WrongKeyDemoRequested>(_onWrongKeyDemoRequested);
-    on<StorageCompactionRequested>(_onStorageCompactionRequested);
   }
 
-  final ShopStoreLoader _storeLoader;
-  ShopStore? _store;
+  final ShopRepository _repository;
+  final String _userId;
+  final AnalyticsService _analytics;
+  final List<StreamSubscription<dynamic>> _subscriptions = [];
+
+  List<Product>? _products;
+  ShopUser? _currentUser;
+  Set<String>? _favoriteProductIds;
+  bool _isFromCache = false;
+  bool _hasPendingWrites = false;
   int _actionRevision = 0;
 
   Future<void> _onStarted(ShopStarted event, Emitter<ShopState> emit) async {
     emit(const ShopLoadInProgress());
-    try {
-      _store = await _storeLoader();
-      emit(_snapshot());
-    } catch (error) {
-      emit(ShopLoadFailure(_errorMessage(error)));
+    for (final subscription in _subscriptions) {
+      await subscription.cancel();
     }
+    _subscriptions.clear();
+
+    _subscriptions.add(
+      _repository.watchProducts().listen(
+        (update) => add(_ProductsChanged(update)),
+        onError: (Object error) => add(_ShopStreamFailed(error)),
+      ),
+    );
+    _subscriptions.add(
+      _repository.watchUser(_userId).listen(
+        (user) => add(_CurrentUserChanged(user)),
+        onError: (Object error) => add(_ShopStreamFailed(error)),
+      ),
+    );
+    _subscriptions.add(
+      _repository.watchFavorites(_userId).listen(
+        (update) => add(_FavoritesChanged(update)),
+        onError: (Object error) => add(_ShopStreamFailed(error)),
+      ),
+    );
   }
 
-  Future<void> _onUserSelected(
-    UserSelected event,
+  void _onProductsChanged(_ProductsChanged event, Emitter<ShopState> emit) {
+    _products = event.update.products;
+    _isFromCache = event.update.isFromCache;
+    _hasPendingWrites = event.update.hasPendingWrites;
+    _emitSnapshotWhenReady(emit);
+  }
+
+  void _onCurrentUserChanged(
+    _CurrentUserChanged event,
     Emitter<ShopState> emit,
-  ) async {
-    await _runAction(
-      emit,
-      action: ShopAction.selectUser,
-      operation: () => _requiredStore.selectUser(event.userId),
-      successMessage: 'Active user changed.',
+  ) {
+    _currentUser = event.user;
+    _emitSnapshotWhenReady(emit);
+  }
+
+  void _onFavoritesChanged(
+    _FavoritesChanged event,
+    Emitter<ShopState> emit,
+  ) {
+    _favoriteProductIds = event.update.productIds;
+    _isFromCache = _isFromCache || event.update.isFromCache;
+    _hasPendingWrites =
+        _hasPendingWrites || event.update.hasPendingWrites;
+    _emitSnapshotWhenReady(emit);
+  }
+
+  void _onStreamFailed(_ShopStreamFailed event, Emitter<ShopState> emit) {
+    emit(ShopLoadFailure(_errorMessage(event.error)));
+  }
+
+  void _emitSnapshotWhenReady(Emitter<ShopState> emit) {
+    if (_products == null ||
+        _currentUser == null ||
+        _favoriteProductIds == null) {
+      return;
+    }
+    final previous = state;
+    emit(
+      _snapshot(
+        actionStatus: previous is ShopLoadSuccess
+            ? previous.actionStatus
+            : ShopActionStatus.idle,
+        action: previous is ShopLoadSuccess ? previous.action : null,
+        actionMessage: previous is ShopLoadSuccess
+            ? previous.actionMessage
+            : null,
+      ),
     );
   }
 
@@ -54,11 +124,23 @@ class ShopBloc extends Bloc<ShopEvent, ShopState> {
     FavoriteToggled event,
     Emitter<ShopState> emit,
   ) async {
+    final current = state;
+    if (current is! ShopLoadSuccess) return;
+    final newValue = !current.isFavorite(event.productId);
     await _runAction(
       emit,
       action: ShopAction.toggleFavorite,
-      operation: () => _requiredStore.toggleFavorite(event.productId),
+      operation: () => _repository.setFavorite(
+        _userId,
+        event.productId,
+        newValue,
+      ),
       successMessage: 'Favorites updated.',
+      analyticsEvent: 'favorite_changed',
+      analyticsParameters: {
+        'product_id': event.productId,
+        'favorite': newValue ? 1 : 0,
+      },
     );
   }
 
@@ -69,8 +151,10 @@ class ShopBloc extends Bloc<ShopEvent, ShopState> {
     await _runAction(
       emit,
       action: ShopAction.addProduct,
-      operation: () => _requiredStore.addProduct(event.product),
+      operation: () => _repository.addProduct(event.product, _userId),
       successMessage: '${event.product.name} created.',
+      analyticsEvent: 'product_created',
+      analyticsParameters: {'product_id': event.product.id},
     );
   }
 
@@ -81,8 +165,10 @@ class ShopBloc extends Bloc<ShopEvent, ShopState> {
     await _runAction(
       emit,
       action: ShopAction.updateProduct,
-      operation: () => _requiredStore.updateProduct(event.product),
+      operation: () => _repository.updateProduct(event.product),
       successMessage: '${event.product.name} updated.',
+      analyticsEvent: 'product_updated',
+      analyticsParameters: {'product_id': event.product.id},
     );
   }
 
@@ -93,38 +179,20 @@ class ShopBloc extends Bloc<ShopEvent, ShopState> {
     await _runAction(
       emit,
       action: ShopAction.deleteProduct,
-      operation: () => _requiredStore.deleteProduct(event.productId),
+      operation: () => _repository.deleteProduct(event.productId),
       successMessage: 'Product deleted.',
-    );
-  }
-
-  Future<void> _onWrongKeyDemoRequested(
-    WrongKeyDemoRequested event,
-    Emitter<ShopState> emit,
-  ) async {
-    await _runAction(
-      emit,
-      action: ShopAction.wrongKeyDemo,
-      operation: _requiredStore.demonstrateWrongKey,
-    );
-  }
-
-  Future<void> _onStorageCompactionRequested(
-    StorageCompactionRequested event,
-    Emitter<ShopState> emit,
-  ) async {
-    await _runAction(
-      emit,
-      action: ShopAction.compactStorage,
-      operation: _requiredStore.compactBoxes,
+      analyticsEvent: 'product_deleted',
+      analyticsParameters: {'product_id': event.productId},
     );
   }
 
   Future<void> _runAction(
     Emitter<ShopState> emit, {
     required ShopAction action,
-    required Future<Object?> Function() operation,
-    String? successMessage,
+    required Future<void> Function() operation,
+    required String successMessage,
+    required String analyticsEvent,
+    required Map<String, Object> analyticsParameters,
   }) async {
     final current = state;
     if (current is! ShopLoadSuccess) return;
@@ -138,17 +206,25 @@ class ShopBloc extends Bloc<ShopEvent, ShopState> {
     );
 
     try {
-      final result = await operation();
+      await operation();
+      await _analytics.log(analyticsEvent, analyticsParameters);
+      final latest = state is ShopLoadSuccess
+          ? state as ShopLoadSuccess
+          : current;
       emit(
-        _snapshot(
+        latest.copyWith(
           actionStatus: ShopActionStatus.success,
           action: action,
-          actionMessage: successMessage ?? result?.toString(),
+          actionMessage: successMessage,
+          actionRevision: ++_actionRevision,
         ),
       );
     } catch (error) {
+      final latest = state is ShopLoadSuccess
+          ? state as ShopLoadSuccess
+          : current;
       emit(
-        current.copyWith(
+        latest.copyWith(
           actionStatus: ShopActionStatus.failure,
           action: action,
           actionMessage: _errorMessage(error),
@@ -158,28 +234,17 @@ class ShopBloc extends Bloc<ShopEvent, ShopState> {
     }
   }
 
-  ShopStore get _requiredStore {
-    final value = _store;
-    if (value == null) throw StateError('The shop has not been loaded yet.');
-    return value;
-  }
-
   ShopLoadSuccess _snapshot({
     ShopActionStatus actionStatus = ShopActionStatus.idle,
     ShopAction? action,
     String? actionMessage,
   }) {
-    final store = _requiredStore;
     return ShopLoadSuccess(
-      products: store.products,
-      users: store.users,
-      currentUser: store.currentUser,
-      favoriteProductIds: {
-        for (final product in store.products)
-          if (store.isFavorite(product.id)) product.id,
-      },
-      storageDescription: store.storageDescription,
-      keyFingerprint: store.keyFingerprint,
+      products: _products!,
+      currentUser: _currentUser!,
+      favoriteProductIds: _favoriteProductIds!,
+      isFromCache: _isFromCache,
+      hasPendingWrites: _hasPendingWrites,
       actionStatus: actionStatus,
       action: action,
       actionMessage: actionMessage,
@@ -190,5 +255,13 @@ class ShopBloc extends Bloc<ShopEvent, ShopState> {
   String _errorMessage(Object error) {
     if (error is StateError) return error.message;
     return 'Operation failed: $error';
+  }
+
+  @override
+  Future<void> close() async {
+    for (final subscription in _subscriptions) {
+      await subscription.cancel();
+    }
+    return super.close();
   }
 }

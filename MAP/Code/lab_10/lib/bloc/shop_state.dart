@@ -2,15 +2,7 @@ part of 'shop_bloc.dart';
 
 enum ShopActionStatus { idle, inProgress, success, failure }
 
-enum ShopAction {
-  selectUser,
-  toggleFavorite,
-  addProduct,
-  updateProduct,
-  deleteProduct,
-  wrongKeyDemo,
-  compactStorage,
-}
+enum ShopAction { toggleFavorite, addProduct, updateProduct, deleteProduct }
 
 sealed class ShopState extends Equatable {
   const ShopState();
@@ -30,25 +22,22 @@ final class ShopLoadInProgress extends ShopState {
 final class ShopLoadSuccess extends ShopState {
   ShopLoadSuccess({
     required List<Product> products,
-    required List<ShopUser> users,
     required this.currentUser,
     required Set<String> favoriteProductIds,
-    required this.storageDescription,
-    required this.keyFingerprint,
+    required this.isFromCache,
+    required this.hasPendingWrites,
     this.actionStatus = ShopActionStatus.idle,
     this.action,
     this.actionMessage,
     this.actionRevision = 0,
   }) : products = List.unmodifiable(products),
-       users = List.unmodifiable(users),
        favoriteProductIds = Set.unmodifiable(favoriteProductIds);
 
   final List<Product> products;
-  final List<ShopUser> users;
   final ShopUser currentUser;
   final Set<String> favoriteProductIds;
-  final String storageDescription;
-  final String keyFingerprint;
+  final bool isFromCache;
+  final bool hasPendingWrites;
   final ShopActionStatus actionStatus;
   final ShopAction? action;
   final String? actionMessage;
@@ -64,11 +53,10 @@ final class ShopLoadSuccess extends ShopState {
   }) {
     return ShopLoadSuccess(
       products: products,
-      users: users,
       currentUser: currentUser,
       favoriteProductIds: favoriteProductIds,
-      storageDescription: storageDescription,
-      keyFingerprint: keyFingerprint,
+      isFromCache: isFromCache,
+      hasPendingWrites: hasPendingWrites,
       actionStatus: actionStatus ?? this.actionStatus,
       action: action ?? this.action,
       actionMessage: actionMessage,
@@ -79,11 +67,10 @@ final class ShopLoadSuccess extends ShopState {
   @override
   List<Object?> get props => [
     products,
-    users,
     currentUser,
     favoriteProductIds,
-    storageDescription,
-    keyFingerprint,
+    isFromCache,
+    hasPendingWrites,
     actionStatus,
     action,
     actionMessage,
@@ -93,7 +80,6 @@ final class ShopLoadSuccess extends ShopState {
 
 final class ShopLoadFailure extends ShopState {
   const ShopLoadFailure(this.message);
-
   final String message;
 
   @override

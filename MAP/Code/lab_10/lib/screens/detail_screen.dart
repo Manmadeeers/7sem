@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../bloc/config_bloc.dart';
 import '../bloc/shop_bloc.dart';
 import '../models/product.dart';
 import '../theme.dart';
@@ -85,6 +86,7 @@ class _DetailScreenState extends State<DetailScreen> {
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
+    final likeEnabled = context.watch<ConfigBloc>().currentConfig.likeEnabled;
     final isFavorite = (context.watch<ShopBloc>().state as ShopLoadSuccess)
         .isFavorite(product.id);
 
@@ -104,8 +106,11 @@ class _DetailScreenState extends State<DetailScreen> {
                 trailing: HeaderIcon(
                   key: ValueKey('detail-favorite-${product.id}'),
                   icon: isFavorite ? Icons.favorite : Icons.favorite_border,
-                  onTap: () =>
-                      context.read<ShopBloc>().add(FavoriteToggled(product.id)),
+                  onTap: likeEnabled
+                      ? () => context.read<ShopBloc>().add(
+                          FavoriteToggled(product.id),
+                        )
+                      : null,
                 ),
               ),
               Expanded(

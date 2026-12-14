@@ -11,18 +11,8 @@ final class ShopStarted extends ShopEvent {
   const ShopStarted();
 }
 
-final class UserSelected extends ShopEvent {
-  const UserSelected(this.userId);
-
-  final String userId;
-
-  @override
-  List<Object> get props => [userId];
-}
-
 final class FavoriteToggled extends ShopEvent {
   const FavoriteToggled(this.productId);
-
   final String productId;
 
   @override
@@ -31,7 +21,6 @@ final class FavoriteToggled extends ShopEvent {
 
 final class ProductAdded extends ShopEvent {
   const ProductAdded(this.product);
-
   final Product product;
 
   @override
@@ -40,7 +29,6 @@ final class ProductAdded extends ShopEvent {
 
 final class ProductUpdated extends ShopEvent {
   const ProductUpdated(this.product);
-
   final Product product;
 
   @override
@@ -49,17 +37,28 @@ final class ProductUpdated extends ShopEvent {
 
 final class ProductDeleted extends ShopEvent {
   const ProductDeleted(this.productId);
-
   final String productId;
 
   @override
   List<Object> get props => [productId];
 }
 
-final class WrongKeyDemoRequested extends ShopEvent {
-  const WrongKeyDemoRequested();
+final class _ProductsChanged extends ShopEvent {
+  const _ProductsChanged(this.update);
+  final ProductsUpdate update;
 }
 
-final class StorageCompactionRequested extends ShopEvent {
-  const StorageCompactionRequested();
+final class _CurrentUserChanged extends ShopEvent {
+  const _CurrentUserChanged(this.user);
+  final ShopUser user;
+}
+
+final class _FavoritesChanged extends ShopEvent {
+  const _FavoritesChanged(this.update);
+  final FavoritesUpdate update;
+}
+
+final class _ShopStreamFailed extends ShopEvent {
+  const _ShopStreamFailed(this.error);
+  final Object error;
 }

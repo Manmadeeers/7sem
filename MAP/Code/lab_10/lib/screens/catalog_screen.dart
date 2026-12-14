@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../bloc/config_bloc.dart';
 import '../bloc/shop_bloc.dart';
 import '../models/product.dart';
 import '../theme.dart';
@@ -8,13 +9,16 @@ import '../widgets/shared.dart';
 import 'detail_screen.dart';
 import 'favorites_screen.dart';
 import 'manage_products_screen.dart';
-import 'storage_screen.dart';
+import 'profile_screen.dart';
 
 class CatalogScreen extends StatelessWidget {
   const CatalogScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final config = context.watch<ConfigBloc>().currentConfig;
+    final shop = context.watch<ShopBloc>().state as ShopLoadSuccess;
+
     void openDetails(Product product) {
       Navigator.of(context).push<void>(
         MaterialPageRoute<void>(builder: (_) => DetailScreen(product: product)),
@@ -35,9 +39,14 @@ class CatalogScreen extends StatelessWidget {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 22, top: 8, bottom: 8),
-            child: _UserMenu(
-              onSelected: (userId) =>
-                  context.read<ShopBloc>().add(UserSelected(userId)),
+            child: HeaderIcon(
+              key: const ValueKey('profile-button'),
+              icon: Icons.person_outline,
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => const ProfileScreen(),
+                ),
+              ),
             ),
           ),
         ],
@@ -48,6 +57,17 @@ class CatalogScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(22, 0, 22, 100),
           children: [
+            if (shop.isFromCache || shop.hasPendingWrites) ...[
+              _SyncBanner(
+                text: shop.hasPendingWrites
+                    ? 'Changes are saved locally and waiting for sync.'
+                    : 'Offline: showing cached Firestore data.',
+                icon: shop.hasPendingWrites
+                    ? Icons.sync
+                    : Icons.cloud_off_outlined,
+              ),
+              const SizedBox(height: 10),
+            ],
             BlocBuilder<ShopBloc, ShopState>(
               buildWhen: (previous, current) =>
                   current is ShopLoadSuccess &&
@@ -58,6 +78,7 @@ class CatalogScreen extends StatelessWidget {
                 if (products.isEmpty) return const SizedBox.shrink();
 
                 return _PromoBanner(
+                  color: _parseColor(config.promoColorHex),
                   onTap: () => openDetails(
                     products.firstWhere(
                       (product) => product.id == 'lebron',
@@ -110,9 +131,11 @@ class CatalogScreen extends StatelessWidget {
                             product: product,
                             onTap: () => openDetails(product),
                             favorite: shop.isFavorite(product.id),
-                            onFavorite: () => context.read<ShopBloc>().add(
-                              FavoriteToggled(product.id),
-                            ),
+                            onFavorite: config.likeEnabled
+                                ? () => context.read<ShopBloc>().add(
+                                    FavoriteToggled(product.id),
+                                  )
+                                : null,
                           ),
                       ],
                     );
@@ -132,65 +155,41 @@ class CatalogScreen extends StatelessWidget {
   }
 }
 
-class _UserMenu extends StatelessWidget {
-  const _UserMenu({required this.onSelected});
+Color _parseColor(String value) {
+  final normalized = value.replaceFirst('#', '');
+  final parsed = int.tryParse(normalized, radix: 16);
+  return parsed == null ? const Color(0xFF0F1626) : Color(parsed | 0xFF000000);
+}
 
-  final ValueChanged<String> onSelected;
+class _SyncBanner extends StatelessWidget {
+  const _SyncBanner({required this.text, required this.icon});
+  final String text;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
-    final shop = context.watch<ShopBloc>().state as ShopLoadSuccess;
-    final users = shop.users;
-    final selected = shop.currentUser;
-
-    return PopupMenuButton<String>(
-      key: const ValueKey('user-menu'),
-      tooltip: 'Switch user',
-      onSelected: onSelected,
-      itemBuilder: (context) => [
-        for (final user in users)
-          PopupMenuItem<String>(
-            value: user.id,
-            child: Row(
-              children: [
-                Icon(
-                  user.id == selected.id
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                  size: 18,
-                ),
-                const SizedBox(width: 10),
-                Expanded(child: Text(user.name)),
-                Text(
-                  user.role.label,
-                  style: const TextStyle(fontSize: 11, color: ShopColors.muted),
-                ),
-              ],
-            ),
-          ),
-      ],
-      child: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: const Color(0xFFECEEEF), width: 1.5),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          selected.name.substring(0, 1).toUpperCase(),
-          style: const TextStyle(fontWeight: FontWeight.w800),
-        ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF3DD),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: ShopColors.orange),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 12))),
+        ],
       ),
     );
   }
 }
 
 class _PromoBanner extends StatelessWidget {
-  const _PromoBanner({required this.onTap});
+  const _PromoBanner({required this.onTap, required this.color});
 
   final VoidCallback onTap;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -210,7 +209,7 @@ class _PromoBanner extends StatelessWidget {
                 height: width * .372,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0F1626),
+                    color: color,
                     borderRadius: BorderRadius.circular(width * .06),
                     boxShadow: const [
                       BoxShadow(
@@ -378,13 +377,13 @@ class _ProductCard extends StatelessWidget {
     required this.product,
     required this.onTap,
     required this.favorite,
-    required this.onFavorite,
+    this.onFavorite,
   });
 
   final Product product;
   final VoidCallback onTap;
   final bool favorite;
-  final VoidCallback onFavorite;
+  final VoidCallback? onFavorite;
 
   @override
   Widget build(BuildContext context) {
@@ -479,7 +478,7 @@ class _BottomBar extends StatelessWidget {
       Icons.home_rounded,
       Icons.favorite_outline_rounded,
       Icons.inventory_2_outlined,
-      Icons.security_outlined,
+      Icons.person_outline,
     ];
 
     void openPage(Widget page) {
@@ -505,7 +504,7 @@ class _BottomBar extends StatelessWidget {
                 2 when currentUser.role.canManageProducts => () => openPage(
                   const ManageProductsScreen(),
                 ),
-                3 => () => openPage(const StorageScreen()),
+                3 => () => openPage(const ProfileScreen()),
                 _ => null,
               },
               child: Column(
