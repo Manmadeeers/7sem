@@ -43,3 +43,9 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Local Firebase configuration. Commit only the template.
+.env
+.env.*
+!.env.example
+android/app/google-services.json

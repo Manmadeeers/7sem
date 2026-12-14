@@ -10,6 +10,8 @@ can run with the production repositories.
 5. Add the Android SHA-1 and SHA-256 fingerprints from
    `cd android && ./gradlew signingReport` to the Firebase app.
 6. Run `flutterfire configure` from this directory.
+   Copy `.env.example` to `.env`, replace every placeholder with the generated
+   Android values, and pass that file to Flutter at build time.
 7. In Remote Config create and publish:
    - `like_enabled` (Boolean, `true`)
    - `promo_block_color` (String, `#0F1626`)
@@ -28,6 +30,22 @@ and wait for the banner to disappear before checking Firestore Console.
 For Messaging, copy the registration identifier from the Profile screen and
 use it as the test target in Firebase Messaging. Foreground messages are also
 shown as local Android notifications.
+
+Run the configured application with:
+
+```bash
+flutter run --dart-define-from-file=.env
+```
+
+Build an APK with:
+
+```bash
+flutter build apk --debug --dart-define-from-file=.env
+```
+
+The local `.env` and `android/app/google-services.json` are ignored by Git.
+Firebase Android plugins still require `google-services.json` locally for
+Google Sign-In and Messaging, so keep it on the development machine.
 
 The parent repository currently ignores generated `android` directories. If
 the work is committed with Git rather than submitted as the complete folder,

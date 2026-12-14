@@ -15,6 +15,16 @@ import 'package:flutter/foundation.dart'
 /// );
 /// ```
 class DefaultFirebaseOptions {
+  static const _apiKey = String.fromEnvironment('FIREBASE_API_KEY');
+  static const _appId = String.fromEnvironment('FIREBASE_APP_ID');
+  static const _messagingSenderId = String.fromEnvironment(
+    'FIREBASE_MESSAGING_SENDER_ID',
+  );
+  static const _projectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
+  static const _storageBucket = String.fromEnvironment(
+    'FIREBASE_STORAGE_BUCKET',
+  );
+
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
       throw UnsupportedError(
@@ -52,11 +62,26 @@ class DefaultFirebaseOptions {
     }
   }
 
-  static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyCP2QY00RtrG1ewcbfHICJ1dIX658xyn4w',
-    appId: '1:391341698738:android:d754a8fc500732557523ab',
-    messagingSenderId: '391341698738',
-    projectId: 'shoeshop-e90a0',
-    storageBucket: 'shoeshop-e90a0.firebasestorage.app',
-  );
+  static FirebaseOptions get android {
+    final missing = <String>[
+      if (_apiKey.isEmpty) 'FIREBASE_API_KEY',
+      if (_appId.isEmpty) 'FIREBASE_APP_ID',
+      if (_messagingSenderId.isEmpty) 'FIREBASE_MESSAGING_SENDER_ID',
+      if (_projectId.isEmpty) 'FIREBASE_PROJECT_ID',
+      if (_storageBucket.isEmpty) 'FIREBASE_STORAGE_BUCKET',
+    ];
+    if (missing.isNotEmpty) {
+      throw StateError(
+        'Missing Firebase configuration: ${missing.join(', ')}. '
+        'Run Flutter with --dart-define-from-file=.env.',
+      );
+    }
+    return const FirebaseOptions(
+      apiKey: _apiKey,
+      appId: _appId,
+      messagingSenderId: _messagingSenderId,
+      projectId: _projectId,
+      storageBucket: _storageBucket,
+    );
+  }
 }

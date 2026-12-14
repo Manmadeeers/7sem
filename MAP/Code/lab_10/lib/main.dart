@@ -24,10 +24,11 @@ import 'screens/checkout_screen.dart';
 import 'services/analytics_service.dart';
 import 'services/camera_service.dart';
 import 'theme.dart';
+import 'firebase_options.dart';
 
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 }
 
 Future<void> main() async {
@@ -36,7 +37,9 @@ Future<void> main() async {
 
   Object? initializationError;
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
     FirebaseFirestore.instance.settings = const Settings(
       persistenceEnabled: true,
     );
