@@ -24,6 +24,7 @@ class DefaultFirebaseOptions {
   static const _storageBucket = String.fromEnvironment(
     'FIREBASE_STORAGE_BUCKET',
   );
+  static const _databaseURL = String.fromEnvironment('FIREBASE_DATABASE_URL');
 
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
@@ -76,12 +77,13 @@ class DefaultFirebaseOptions {
         'Run Flutter with --dart-define-from-file=.env.',
       );
     }
-    return const FirebaseOptions(
+    return FirebaseOptions(
       apiKey: _apiKey,
       appId: _appId,
       messagingSenderId: _messagingSenderId,
       projectId: _projectId,
       storageBucket: _storageBucket,
+      databaseURL: _databaseURL.isEmpty ? null : _databaseURL,
     );
   }
 }

@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<MetaDataObject xmlns="http://v8.1c.ru/8.3/MDClasses" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:cmi="http://v8.1c.ru/8.2/managed-application/cmi" xmlns:ent="http://v8.1c.ru/8.1/data/enterprise" xmlns:lf="http://v8.1c.ru/8.2/managed-application/logform" xmlns:pal="http://v8.1c.ru/8.1/data/ui/colors/palette" xmlns:style="http://v8.1c.ru/8.1/data/ui/style" xmlns:sys="http://v8.1c.ru/8.1/data/ui/fonts/system" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:v8ui="http://v8.1c.ru/8.1/data/ui" xmlns:web="http://v8.1c.ru/8.1/data/ui/colors/web" xmlns:win="http://v8.1c.ru/8.1/data/ui/colors/windows" xmlns:xen="http://v8.1c.ru/8.3/xcf/enums" xmlns:xpr="http://v8.1c.ru/8.3/xcf/predef" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.21">
+	<ExternalDataSource uuid="73a2f45e-ea4f-4bf7-adbe-aa1b907ca390">
+		<InternalInfo>
+			<xr:GeneratedType name="ExternalDataSourceManager.ExternalSQL" category="Manager">
+				<xr:TypeId>1d4eb884-7cc9-4f07-8a84-9c511784d8f6</xr:TypeId>
+				<xr:ValueId>45e70de9-d469-4102-9522-85550ed7ed02</xr:ValueId>
+			</xr:GeneratedType>
+			<xr:GeneratedType name="ExternalDataSourceTablesManager.ExternalSQL" category="TablesManager">
+				<xr:TypeId>93d336b4-dda0-4d9c-aff7-194b7b153bbd</xr:TypeId>
+				<xr:ValueId>d22a48e3-c1b7-4a27-9813-6521f1ea40f6</xr:ValueId>
+			</xr:GeneratedType>
+			<xr:GeneratedType name="ExternalDataSourceCubesManager.ExternalSQL" category="CubesManager">
+				<xr:TypeId>0b3a9b11-de76-49a7-b179-fceca1734493</xr:TypeId>
+				<xr:ValueId>d857ad4a-db4c-4b64-9367-06f830137bad</xr:ValueId>
+			</xr:GeneratedType>
+		</InternalInfo>
+		<Properties>
+			<Name>ExternalSQL</Name>
+			<Synonym>
+				<v8:item>
+					<v8:lang>ru</v8:lang>
+					<v8:content>External SQL</v8:content>
+				</v8:item>
+			</Synonym>
+			<Comment/>
+			<DataLockControlMode>AutomaticAndManaged</DataLockControlMode>
+		</Properties>
+		<ChildObjects>
+			<Table>Контрагенты</Table>
+			<Table>Товары</Table>
+		</ChildObjects>
+	</ExternalDataSource>
+</MetaDataObject>

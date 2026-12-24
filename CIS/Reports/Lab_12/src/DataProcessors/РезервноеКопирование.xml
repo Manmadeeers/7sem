@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MetaDataObject xmlns="http://v8.1c.ru/8.3/MDClasses" xmlns:app="http://v8.1c.ru/8.2/managed-application/core" xmlns:cfg="http://v8.1c.ru/8.1/data/enterprise/current-config" xmlns:v8="http://v8.1c.ru/8.1/data/core" xmlns:xr="http://v8.1c.ru/8.3/xcf/readable" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2.21">
+	<DataProcessor uuid="12000000-0000-4000-8000-000000000101">
+		<InternalInfo>
+			<xr:GeneratedType name="DataProcessorObject.РезервноеКопирование" category="Object"><xr:TypeId>12000000-0000-4000-8000-000000000102</xr:TypeId><xr:ValueId>12000000-0000-4000-8000-000000000103</xr:ValueId></xr:GeneratedType>
+			<xr:GeneratedType name="DataProcessorManager.РезервноеКопирование" category="Manager"><xr:TypeId>12000000-0000-4000-8000-000000000104</xr:TypeId><xr:ValueId>12000000-0000-4000-8000-000000000105</xr:ValueId></xr:GeneratedType>
+		</InternalInfo>
+		<Properties>
+			<Name>РезервноеКопирование</Name>
+			<Synonym><v8:item><v8:lang>ru</v8:lang><v8:content>Резервное копирование</v8:content></v8:item></Synonym>
+			<Comment>Лабораторная работа № 12. Создание копий файловой базы и удаление копий старше 30 дней.</Comment>
+			<UseStandardCommands>true</UseStandardCommands><DefaultForm>DataProcessor.РезервноеКопирование.Form.Форма</DefaultForm><AuxiliaryForm/><IncludeHelpInContents>false</IncludeHelpInContents><ExtendedPresentation/><Explanation/>
+		</Properties>
+		<ChildObjects>
+			<Attribute uuid="12000000-0000-4000-8000-000000000106">
+				<Properties>
+					<Name>ПутьКПапке</Name><Synonym><v8:item><v8:lang>ru</v8:lang><v8:content>Путь к папке</v8:content></v8:item></Synonym><Comment/>
+					<Type><v8:Type>xs:string</v8:Type><v8:StringQualifiers><v8:Length>500</v8:Length><v8:AllowedLength>Variable</v8:AllowedLength></v8:StringQualifiers></Type>
+					<PasswordMode>false</PasswordMode><Format/><EditFormat/><ToolTip/><MarkNegatives>false</MarkNegatives><Mask/><MultiLine>false</MultiLine><ExtendedEdit>false</ExtendedEdit><MinValue xsi:nil="true"/><MaxValue xsi:nil="true"/><FillChecking>DontCheck</FillChecking><ChoiceFoldersAndItems>Items</ChoiceFoldersAndItems><ChoiceParameterLinks/><ChoiceParameters/><QuickChoice>Auto</QuickChoice><CreateOnInput>Auto</CreateOnInput><ChoiceForm/><LinkByType/><ChoiceHistoryOnInput>Auto</ChoiceHistoryOnInput>
+				</Properties>
+			</Attribute>
+			<Form>Форма</Form>
+		</ChildObjects>
+	</DataProcessor>
+</MetaDataObject>

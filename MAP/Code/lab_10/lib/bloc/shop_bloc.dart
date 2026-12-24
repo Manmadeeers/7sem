@@ -12,6 +12,8 @@ part 'shop_event.dart';
 part 'shop_state.dart';
 
 class ShopBloc extends Bloc<ShopEvent, ShopState> {
+  static const _writeAcknowledgementTimeout = Duration(seconds: 2);
+
   ShopBloc({
     required ShopRepository repository,
     required String userId,
@@ -206,7 +208,16 @@ class ShopBloc extends Bloc<ShopEvent, ShopState> {
     );
 
     try {
-      await operation();
+      var waitingForSync = false;
+      try {
+        // Firestore applies writes to its local cache immediately, but the
+        // returned Future completes only after the backend acknowledges the
+        // write. Stop waiting after the local write has had time to reach the
+        // snapshot listeners so offline CRUD does not block the UI forever.
+        await operation().timeout(_writeAcknowledgementTimeout);
+      } on TimeoutException {
+        waitingForSync = true;
+      }
       await _analytics.log(analyticsEvent, analyticsParameters);
       final latest = state is ShopLoadSuccess
           ? state as ShopLoadSuccess
@@ -215,7 +226,9 @@ class ShopBloc extends Bloc<ShopEvent, ShopState> {
         latest.copyWith(
           actionStatus: ShopActionStatus.success,
           action: action,
-          actionMessage: successMessage,
+          actionMessage: waitingForSync
+              ? '$successMessage Waiting for Firebase synchronization.'
+              : successMessage,
           actionRevision: ++_actionRevision,
         ),
       );

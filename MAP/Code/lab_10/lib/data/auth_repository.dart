@@ -61,10 +61,7 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Stream<AuthAccount?> authStateChanges() =>
-      _auth.userChanges().asyncMap((user) async {
-        if (user != null) await _ensureProfile(user);
-        return _mapUser(user);
-      });
+      _auth.userChanges().map(_mapUser);
 
   Future<void> _ensureProfile(User user, {String? preferredName}) async {
     final reference = _firestore.collection('users').doc(user.uid);
