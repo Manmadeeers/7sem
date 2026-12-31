@@ -1,28 +1,100 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shoe_shop/data/auth_repository.dart';
-import 'package:shoe_shop/data/config_repository.dart';
-import 'package:shoe_shop/data/messaging_repository.dart';
-import 'package:shoe_shop/data/presence_repository.dart';
-import 'package:shoe_shop/data/shop_repository.dart';
-import 'package:shoe_shop/main.dart';
 import 'package:shoe_shop/models/product.dart';
-import 'package:shoe_shop/services/analytics_service.dart';
+import 'package:shoe_shop/models/shop_user.dart';
 
-Widget testApp() {
-  return ShoeShopApp(
-    authRepository: MemoryAuthRepository(
-      initialAccount: MemoryAuthRepository.manager,
-    ),
-    shopRepository: MemoryShopRepository.seeded(),
-    configRepository: const MemoryConfigRepository(),
-    presenceRepository: MemoryPresenceRepository(),
-    messagingRepository: const MemoryMessagingRepository(),
-    analyticsService: MemoryAnalyticsService(),
-  );
-}
+import 'test_app.dart';
 
 void main() {
+  testWidgets('sign in shows both validation errors for invalid input', (
+    tester,
+  ) async {
+    await tester.pumpWidget(testApp(account: null));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('auth-email')), 'invalid');
+    await tester.enterText(find.byKey(const ValueKey('auth-password')), '123');
+    final submit = find.byKey(const ValueKey('auth-submit'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Invalid email'), findsOneWidget);
+    expect(find.text('At least 6 characters'), findsOneWidget);
+    expect(find.text('Explore'), findsNothing);
+  });
+
+  testWidgets('registration toggles the name field and password reset', (
+    tester,
+  ) async {
+    await tester.pumpWidget(testApp(account: null));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('No account yet? Register'));
+    await tester.pumpAndSettle();
+    expect(find.text('Display name'), findsOneWidget);
+    expect(find.text('Forgot password?'), findsNothing);
+    expect(find.text('Register'), findsOneWidget);
+
+    await tester.tap(find.text('Already have an account? Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Display name'), findsNothing);
+    expect(find.text('Forgot password?'), findsOneWidget);
+  });
+
+  testWidgets('revealing and hiding the password preserves the input', (
+    tester,
+  ) async {
+    await tester.pumpWidget(testApp(account: null));
+    await tester.pumpAndSettle();
+    final password = find.byKey(const ValueKey('auth-password'));
+    final input = find.descendant(
+      of: password,
+      matching: find.byType(EditableText),
+    );
+    await tester.enterText(password, 'secret123');
+    expect(tester.widget<EditableText>(input).obscureText, isTrue);
+
+    final toggle = find.descendant(
+      of: password,
+      matching: find.byType(IconButton),
+    );
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(input).obscureText, isFalse);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    final field = tester.widget<EditableText>(input);
+    expect(field.obscureText, isTrue);
+    expect(field.controller.text, 'secret123');
+  });
+
+  testWidgets('password reset confirms the request for the entered email', (
+    tester,
+  ) async {
+    await tester.pumpWidget(testApp(account: null));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('auth-email')),
+      'user@example.com',
+    );
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Password reset link has been sent.'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
+  });
+
+  testWidgets('customer cannot open product management from the catalog', (
+    tester,
+  ) async {
+    await tester.pumpWidget(testApp(role: UserRole.customer));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.lock), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.inventory_2_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Explore'), findsOneWidget);
+    expect(find.text('Manage products'), findsNothing);
+    expect(find.byKey(const ValueKey('add-product')), findsNothing);
+  });
+
   testWidgets('authenticated manager can open product management', (
     tester,
   ) async {
@@ -32,6 +104,10 @@ void main() {
     expect(find.byIcon(Icons.lock), findsNothing);
     expect(find.byKey(const ValueKey('profile-button')), findsOneWidget);
     expect(find.text('Explore'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.inventory_2_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Manage products'), findsOneWidget);
+    expect(find.byKey(const ValueKey('add-product')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -6,6 +6,7 @@ import '../bloc/shop_bloc.dart';
 import '../models/product.dart';
 import '../theme.dart';
 import '../widgets/shared.dart';
+import '../widgets/shop_animations.dart';
 import 'checkout_screen.dart';
 import 'size_screen.dart';
 
@@ -50,11 +51,18 @@ class _DetailScreenState extends State<DetailScreen> {
       return;
     }
 
+    if (_selectedSize == result) {
+      _notifySize(result);
+      return;
+    }
     setState(() => _selectedSize = result);
+  }
 
+  void _notifySize(int size) {
+    if (ModalRoute.isCurrentOf(context) != true) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('Selected size: $result')));
+      ..showSnackBar(SnackBar(content: Text('Selected size: $size')));
   }
 
   Future<void> _openCheckout() async {
@@ -127,7 +135,11 @@ class _DetailScreenState extends State<DetailScreen> {
                       onSelectPage: _showPhoto,
                     ),
                     const SizedBox(height: 12),
-                    _Thumbnails(product: product, onTap: _showPhoto),
+                    _Thumbnails(
+                      product: product,
+                      activePage: _photoPage,
+                      onTap: _showPhoto,
+                    ),
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -144,6 +156,7 @@ class _DetailScreenState extends State<DetailScreen> {
                       sizes: product.sizes,
                       selectedSize: _selectedSize,
                       onTap: _chooseSize,
+                      onSelectionEnd: _notifySize,
                     ),
                     const SizedBox(height: 18),
                     Row(
@@ -300,18 +313,17 @@ class _PhotoDots extends StatelessWidget {
         (index) => GestureDetector(
           onTap: () => onTap(index),
           behavior: HitTestBehavior.opaque,
-          child: Container(
-            width: 6,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 380),
+            curve: const ExponentialInCurve(),
+            width: index == activeIndex ? 20 : 6,
             height: 6,
             margin: const EdgeInsets.symmetric(horizontal: 4),
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(3),
               color: index == activeIndex
-                  ? const Color(0xFFE8F5FA)
+                  ? ShopColors.blue
                   : const Color(0xFFE1E3E5),
-              border: index == activeIndex
-                  ? Border.all(color: const Color(0xFFABD8E7))
-                  : null,
             ),
           ),
         ),
@@ -321,9 +333,14 @@ class _PhotoDots extends StatelessWidget {
 }
 
 class _Thumbnails extends StatelessWidget {
-  const _Thumbnails({required this.product, required this.onTap});
+  const _Thumbnails({
+    required this.product,
+    required this.activePage,
+    required this.onTap,
+  });
 
   final Product product;
+  final int activePage;
   final ValueChanged<int> onTap;
 
   @override
@@ -341,19 +358,32 @@ class _Thumbnails extends StatelessWidget {
           GestureDetector(
             key: ValueKey('photo-thumbnail-$index'),
             onTap: () => onTap(index),
-            child: Container(
-              width: 48,
-              height: 48,
-              margin: const EdgeInsets.only(right: 10),
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: colors[index],
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: ShoeImage(
-                image: product.image,
-                dark: product.dark,
-                shadow: false,
+            child: AnimatedOpacity(
+              opacity: index == activePage || activePage >= colors.length
+                  ? 1
+                  : .6,
+              duration: const Duration(milliseconds: 220),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: index == activePage ? 1.08 : 1.0),
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutBack,
+                builder: (context, scale, child) =>
+                    Transform.scale(scale: scale, child: child),
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  margin: const EdgeInsets.only(right: 10),
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: colors[index],
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: ShoeImage(
+                    image: product.image,
+                    dark: product.dark,
+                    shadow: false,
+                  ),
+                ),
               ),
             ),
           ),
@@ -367,11 +397,13 @@ class _Sizes extends StatelessWidget {
     required this.sizes,
     required this.selectedSize,
     required this.onTap,
+    required this.onSelectionEnd,
   });
 
   final List<int> sizes;
   final int? selectedSize;
   final ValueChanged<int> onTap;
+  final ValueChanged<int> onSelectionEnd;
 
   @override
   Widget build(BuildContext context) {
@@ -380,23 +412,33 @@ class _Sizes extends StatelessWidget {
         for (var index = 0; index < sizes.length; index++) ...[
           if (index > 0) const SizedBox(width: 10),
           Expanded(
-            child: Material(
-              color: ShopColors.card,
-              borderRadius: BorderRadius.circular(9),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                key: ValueKey('detail-size-${sizes[index]}'),
-                onTap: () => onTap(sizes[index]),
-                child: Container(
-                  height: 44,
-                  alignment: Alignment.center,
-                  child: Text(
-                    '${sizes[index]}',
-                    style: TextStyle(
-                      color: sizes[index] == selectedSize
-                          ? ShopColors.blue
-                          : ShopColors.muted,
-                      fontWeight: FontWeight.w600,
+            child: AnimatedScale(
+              scale: sizes[index] == selectedSize ? 1.1 : 1,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutBack,
+              onEnd: sizes[index] == selectedSize
+                  ? () => onSelectionEnd(sizes[index])
+                  : null,
+              child: Material(
+                color: sizes[index] == selectedSize
+                    ? const Color(0xFFDDF3FC)
+                    : ShopColors.card,
+                borderRadius: BorderRadius.circular(9),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: ValueKey('detail-size-${sizes[index]}'),
+                  onTap: () => onTap(sizes[index]),
+                  child: Container(
+                    height: 44,
+                    alignment: Alignment.center,
+                    child: Text(
+                      '${sizes[index]}',
+                      style: TextStyle(
+                        color: sizes[index] == selectedSize
+                            ? ShopColors.blue
+                            : ShopColors.muted,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),

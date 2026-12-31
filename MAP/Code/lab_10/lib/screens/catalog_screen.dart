@@ -6,6 +6,7 @@ import '../bloc/shop_bloc.dart';
 import '../models/product.dart';
 import '../theme.dart';
 import '../widgets/shared.dart';
+import '../widgets/shop_animations.dart';
 import 'detail_screen.dart';
 import 'favorites_screen.dart';
 import 'manage_products_screen.dart';
@@ -43,9 +44,7 @@ class CatalogScreen extends StatelessWidget {
               key: const ValueKey('profile-button'),
               icon: Icons.person_outline,
               onTap: () => Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(
-                  builder: (_) => const ProfileScreen(),
-                ),
+                MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
               ),
             ),
           ),
@@ -185,11 +184,28 @@ class _SyncBanner extends StatelessWidget {
   }
 }
 
-class _PromoBanner extends StatelessWidget {
+class _PromoBanner extends StatefulWidget {
   const _PromoBanner({required this.onTap, required this.color});
 
   final VoidCallback onTap;
   final Color color;
+
+  @override
+  State<_PromoBanner> createState() => _PromoBannerState();
+}
+
+class _PromoBannerState extends State<_PromoBanner>
+    with SingleTickerProviderStateMixin {
+  late final _entrance = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+  )..forward();
+
+  @override
+  void dispose() {
+    _entrance.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -207,35 +223,41 @@ class _PromoBanner extends StatelessWidget {
                 right: 0,
                 top: width * .045,
                 height: width * .372,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(width * .06),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x12000000),
-                        blurRadius: 6,
-                        offset: Offset(0, 3),
-                      ),
-                    ],
+                child: FadeTransition(
+                  opacity: _entrance.step(0, .35),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: widget.color,
+                      borderRadius: BorderRadius.circular(width * .06),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x12000000),
+                          blurRadius: 6,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
               Positioned(
                 right: width * .034,
                 bottom: width * .017,
-                child: Container(
-                  width: width * .32,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(100),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x30000000),
-                        blurRadius: 8,
-                        spreadRadius: 1,
-                      ),
-                    ],
+                child: ScaleTransition(
+                  scale: _entrance.step(.14, .52),
+                  child: Container(
+                    width: width * .32,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(100),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x30000000),
+                          blurRadius: 8,
+                          spreadRadius: 1,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -244,11 +266,17 @@ class _PromoBanner extends StatelessWidget {
                 top: 0,
                 width: width * .46,
                 height: width * .46,
-                child: IgnorePointer(
-                  child: Image.asset(
-                    'assets/images/promo_sneakers.png',
-                    fit: BoxFit.contain,
-                    semanticLabel: 'Two floating white sneakers',
+                child: SlideTransition(
+                  position: Tween(
+                    begin: const Offset(0, -.32),
+                    end: Offset.zero,
+                  ).animate(_entrance.step(.25, .78)),
+                  child: IgnorePointer(
+                    child: Image.asset(
+                      'assets/images/promo_sneakers.png',
+                      fit: BoxFit.contain,
+                      semanticLabel: 'Two floating white sneakers',
+                    ),
                   ),
                 ),
               ),
@@ -259,35 +287,42 @@ class _PromoBanner extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Flat 50% discount on\nyour first order.',
-                      style: TextStyle(
-                        color: const Color(0xFFD6DAE1),
-                        fontSize: width * .037,
-                        height: 1.35,
-                        fontWeight: FontWeight.w600,
+                    FadeTransition(
+                      opacity: _entrance.step(.38, .78),
+                      child: Text(
+                        'Flat 50% discount on\nyour first order.',
+                        style: TextStyle(
+                          color: const Color(0xFFD6DAE1),
+                          fontSize: width * .037,
+                          height: 1.35,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                     SizedBox(height: width * .05),
-                    SizedBox(
-                      width: width * .27,
-                      height: width * .079,
-                      child: FilledButton(
-                        key: const ValueKey('promo-details'),
-                        onPressed: onTap,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: ShopColors.orange,
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.zero,
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          shape: const StadiumBorder(),
-                        ),
-                        child: Text(
-                          'Buy Now',
-                          style: TextStyle(
-                            fontSize: width * .035,
-                            fontWeight: FontWeight.w600,
+                    ScaleTransition(
+                      alignment: Alignment.centerLeft,
+                      scale: _entrance.step(.56, 1),
+                      child: SizedBox(
+                        width: width * .27,
+                        height: width * .079,
+                        child: FilledButton(
+                          key: const ValueKey('promo-details'),
+                          onPressed: widget.onTap,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: ShopColors.orange,
+                            foregroundColor: Colors.white,
+                            padding: EdgeInsets.zero,
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Text(
+                            'Buy Now',
+                            style: TextStyle(
+                              fontSize: width * .035,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
@@ -419,11 +454,7 @@ class _ProductCard extends StatelessWidget {
                           : 'Add to favorites',
                       visualDensity: VisualDensity.compact,
                       onPressed: onFavorite,
-                      icon: Icon(
-                        favorite ? Icons.favorite : Icons.favorite_border,
-                        color: favorite ? ShopColors.orange : ShopColors.ink,
-                        size: 21,
-                      ),
+                      icon: FavoriteIcon(favorite: favorite),
                     ),
                   ),
                 ],

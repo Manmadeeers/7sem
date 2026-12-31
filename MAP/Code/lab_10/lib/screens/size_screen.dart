@@ -14,13 +14,29 @@ class SizeScreen extends StatefulWidget {
   State<SizeScreen> createState() => _SizeScreenState();
 }
 
-class _SizeScreenState extends State<SizeScreen> {
+class _SizeScreenState extends State<SizeScreen>
+    with SingleTickerProviderStateMixin {
   int? _selectedSize;
+  late final _tilt = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 450),
+  );
+  late final _turns = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 0.0, end: -.035), weight: 35),
+    TweenSequenceItem(tween: Tween(begin: -.035, end: .012), weight: 40),
+    TweenSequenceItem(tween: Tween(begin: .012, end: 0.0), weight: 25),
+  ]).animate(_tilt);
 
   @override
   void initState() {
     super.initState();
     _selectedSize = widget.selectedSize;
+  }
+
+  @override
+  void dispose() {
+    _tilt.dispose();
+    super.dispose();
   }
 
   void _confirmSize() {
@@ -42,7 +58,10 @@ class _SizeScreenState extends State<SizeScreen> {
         children: [
           SizedBox(
             height: 180,
-            child: ShoeImage(image: product.image, dark: product.dark),
+            child: RotationTransition(
+              turns: _turns,
+              child: ShoeImage(image: product.image, dark: product.dark),
+            ),
           ),
           const SizedBox(height: 20),
           Text(product.name, style: Theme.of(context).textTheme.titleLarge),
@@ -66,6 +85,7 @@ class _SizeScreenState extends State<SizeScreen> {
                   selectedColor: const Color(0xFFDDF3FC),
                   onSelected: (_) {
                     setState(() => _selectedSize = size);
+                    _tilt.forward(from: 0);
                   },
                 ),
             ],
